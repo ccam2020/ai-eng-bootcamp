@@ -5,7 +5,7 @@ A course teaching assistant API for **SD 735 01, Agile Software Development Prac
 This repo is my work for the TAI Labs Agentic AI Engineering Bootcamp (Maven, 2026-11-30 to 2026-12-31). Each session adds a layer to the same project. This is Session 1: Foundations, a reliable, deployed `/ask` endpoint.
 
 - **Live URL:** https://ai-eng-bootcamp-tz11.onrender.com (try `/health` or `/docs`; the free tier may take up to a minute to wake up)
-- **Stack:** Python 3.13, FastAPI, Pydantic, OpenAI API (`gpt-4o-mini`), Docker, Render
+- **Stack:** Python 3.13, FastAPI, Pydantic, OpenAI API (`gpt-4o-mini`), Streamlit, Docker, Render
 
 ## Endpoints
 
@@ -33,7 +33,8 @@ Example response (with `COURSE_TODAY=2027-04-07`, Week 4):
   "declined_homework": false,
   "needs_professor": false,
   "model": "gpt-4o-mini-2024-07-18",
-  "tokens_used": 1408
+  "tokens_used": 1388,
+  "cost_usd": 0.000257
 }
 ```
 
@@ -46,8 +47,24 @@ Example response (with `COURSE_TODAY=2027-04-07`, Week 4):
 | `needs_professor` | `true` if the student should contact the professor (extensions, grades) |
 | `model` | The model that answered |
 | `tokens_used` | Total tokens for the call |
+| `cost_usd` | Estimated cost of the call in US dollars, from input and output token prices |
 
 Interactive docs are at `/docs` when the app is running.
+
+## Chat UI (Streamlit)
+
+[`ui/streamlit_app.py`](ui/streamlit_app.py) is a chat window that calls `POST /ask`, keeps the conversation history, and shows each answer's sources, confidence, flags, tokens, and cost under a **Details** section.
+
+```bash
+pip install -r ui/requirements.txt
+streamlit run ui/streamlit_app.py
+```
+
+It opens at http://localhost:8501 and talks to the live Render API by default. To use a local API instead:
+
+```bash
+API_URL=http://localhost:8000 streamlit run ui/streamlit_app.py
+```
 
 ## How it stays reliable
 

@@ -29,6 +29,11 @@ FALLBACK_MESSAGE = (
     "I couldn't answer that right now. Check the syllabus or ask your professor."
 )
 
+# USD per 1 million tokens: (input, output). Update when OpenAI changes prices.
+PRICES_PER_MILLION = {
+    "gpt-4o-mini": (0.15, 0.60),
+}
+
 # --- Request and response shapes -------------------------------------------
 
 
@@ -63,6 +68,7 @@ class Answer(BaseModel):
 class AskResponse(Answer):
     model: str
     tokens_used: int
+    cost_usd: float
 
 
 # --- Helpers ----------------------------------------------------------------
@@ -119,6 +125,16 @@ Rules:
 </syllabus>"""
 
 
+def estimate_cost(model: str, input_tokens: int, output_tokens: int) -> float:
+    """Dollar cost of one call. OpenAI reports e.g. 'gpt-4o-mini-2024-07-18', so match by prefix."""
+    matches = [name for name in PRICES_PER_MILLION if model.startswith(name)]
+    if not matches:
+        logger.warning("No price listed for model %s; reporting cost_usd=0", model)
+        return 0.0
+    input_price, output_price = PRICES_PER_MILLION[max(matches, key=len)]
+    return round((input_tokens * input_price + output_tokens * output_price) / 1_000_000, 6)
+
+
 def safe_fallback() -> AskResponse:
     """Same shape as a real answer, so callers never get a 500."""
     return AskResponse(
@@ -129,6 +145,7 @@ def safe_fallback() -> AskResponse:
         needs_professor=True,
         model=MODEL,
         tokens_used=0,
+        cost_usd=0.0,
     )
 
 
@@ -169,18 +186,30 @@ def ask(request: AskRequest) -> AskResponse:
 
         answer = message.parsed
         answer.confidence = min(max(answer.confidence, 0.0), 1.0)
-        tokens_used = completion.usage.total_tokens if completion.usage else 0
+        usage = completion.usage
+        tokens_used = usage.total_tokens if usage else 0
+        cost_usd = (
+            estimate_cost(completion.model, usage.prompt_tokens, usage.completion_tokens)
+            if usage
+            else 0.0
+        )
 
         # Log what happened, not what the student wrote.
         logger.info(
-            "ask ok model=%s tokens=%d confidence=%.2f declined_homework=%s needs_professor=%s",
+            "ask ok model=%s tokens=%d cost_usd=%.6f confidence=%.2f declined_homework=%s needs_professor=%s",
             completion.model,
             tokens_used,
+            cost_usd,
             answer.confidence,
             answer.declined_homework,
             answer.needs_professor,
         )
-        return AskResponse(**answer.model_dump(), model=completion.model, tokens_used=tokens_used)
+        return AskResponse(
+            **answer.model_dump(),
+            model=completion.model,
+            tokens_used=tokens_used,
+            cost_usd=cost_usd,
+        )
 
     except Exception:
         # Log the real error with its traceback, then fail cleanly.
