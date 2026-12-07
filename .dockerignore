@@ -1,0 +1,16 @@
+# Secrets: never copy into the image
+.env
+.env.*
+
+# Local environment and caches
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# Not needed to run the app
+.git/
+.gitignore
+.claude/
+*.pdf
+.DS_Store
