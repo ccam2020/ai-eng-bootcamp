@@ -8,6 +8,7 @@ from zoneinfo import ZoneInfo
 
 from dotenv import load_dotenv
 from fastapi import FastAPI
+from fastapi.responses import RedirectResponse
 from openai import OpenAI
 from pydantic import BaseModel, Field
 
@@ -134,6 +135,12 @@ def safe_fallback() -> AskResponse:
 # --- App --------------------------------------------------------------------
 
 app = FastAPI(title="SD 735 Course TA")
+
+
+@app.get("/", include_in_schema=False)
+def root():
+    # Send visitors of the bare URL to the interactive docs, where they can try /ask.
+    return RedirectResponse(url="/docs")
 
 
 @app.get("/health")
