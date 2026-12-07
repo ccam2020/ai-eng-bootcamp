@@ -4,7 +4,7 @@ A course teaching assistant API for **SD 735 01, Agile Software Development Prac
 
 This repo is my work for the TAI Labs Agentic AI Engineering Bootcamp (Maven, 2026-11-30 to 2026-12-31). Each session adds a layer to the same project. This is Session 1: Foundations, a reliable, deployed `/ask` endpoint.
 
-- **Live URL:** _added after deploy_
+- **Live URL:** https://ai-eng-bootcamp-tz11.onrender.com (try `/health` or `/docs`; the free tier may take up to a minute to wake up)
 - **Stack:** Python 3.13, FastAPI, Pydantic, OpenAI API (`gpt-4o-mini`), Docker, Render
 
 ## Endpoints
